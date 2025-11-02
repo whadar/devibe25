@@ -3,810 +3,397 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tech Lunch Rush: Feed The Silly Dev</title>
+    <title>Snake Game</title>
     <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
         body {
-            margin: 0;
-            overflow: hidden;
-            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
-            background-color: #0a192f;
-            touch-action: none;
-        }
-        #game-area {
-            position: relative;
-            width: 100vw;
-            height: 100vh;
-            overflow: hidden;
-        }
-        #dev {
-            position: absolute;
-            bottom: 50px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 160px;
-            height: 160px;
-            z-index: 10;
-        }
-        .food {
-            position: absolute;
-            width: 60px;
-            height: 60px;
-            z-index: 5;
-        }
-        #desk {
-            position: absolute;
-            bottom: 0;
-            left: 0;
-            width: 100%;
-            height: 40px;
-            background-color: #603813;
-            z-index: 1;
-        }
-        #header {
-            position: absolute;
-            top: 10px;
-            left: 0;
-            width: 100%;
-            text-align: center;
-            z-index: 20;
-        }
-        #title {
-            color: white;
-            font-size: 28px;
-            font-weight: 700;
-            margin: 0;
-        }
-        #subtitle {
-            color: rgba(255, 255, 255, 0.8);
-            font-size: 16px;
-            margin-top: 5px;
-        }
-        #stats {
-            position: absolute;
-            top: 80px;
-            left: 0;
-            width: 100%;
             display: flex;
+            flex-direction: column;
             justify-content: center;
-            gap: 20px;
-            z-index: 20;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Arial', sans-serif;
+            padding: 20px;
         }
-        .stat-container {
-            background-color: rgba(20, 28, 47, 0.8);
-            border-radius: 8px;
-            padding: 10px 15px;
-            color: white;
+
+        .game-container {
             text-align: center;
-            min-width: 100px;
-            border: 2px solid #64ffda;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
         }
-        .stat-label {
-            font-size: 14px;
-            text-transform: uppercase;
-            margin-bottom: 5px;
+
+        h1 {
+            color: white;
+            margin-bottom: 20px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
         }
-        .stat-value {
-            font-size: 24px;
-            font-weight: 600;
-            color: #64ffda;
+
+        .score-board {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 15px 30px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
         }
-        #game-over {
-            position: absolute;
+
+        .score {
+            font-size: 1.5em;
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        canvas {
+            background-color: #1a1a2e;
+            border: 4px solid white;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            display: block;
+        }
+
+        .controls {
+            margin-top: 20px;
+            color: white;
+            font-size: 1em;
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .game-over {
+            position: fixed;
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            background-color: rgba(10, 25, 47, 0.95);
-            color: white;
-            padding: 30px;
-            border-radius: 10px;
-            text-align: center;
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
             display: none;
-            z-index: 30;
-            width: 80%;
-            max-width: 340px;
-            border: 3px solid #64ffda;
+            text-align: center;
+            z-index: 1000;
         }
-        #game-over h2 {
-            font-size: 32px;
-            margin: 0 0 20px 0;
-            color: #64ffda;
+
+        .game-over h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 2em;
         }
-        #final-score {
-            font-size: 20px;
-            margin-bottom: 10px;
+
+        .game-over p {
+            font-size: 1.2em;
+            margin-bottom: 20px;
+            color: #333;
         }
-        #restart-button {
-            background-color: #64ffda;
+
+        .restart-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
             border: none;
-            color: #0a192f;
-            padding: 12px 25px;
-            text-align: center;
-            font-size: 16px;
-            margin: 20px 2px;
+            padding: 15px 40px;
+            font-size: 1.2em;
+            border-radius: 30px;
             cursor: pointer;
-            border-radius: 5px;
-            font-weight: 600;
-            font-family: 'Comic Sans MS', cursive, sans-serif;
-        }
-        #restart-button:hover {
-            background-color: #4cffcb;
-            transform: scale(1.1);
-        }
-        #instructions {
-            position: absolute;
-            bottom: 20px;
-            left: 50%;
-            transform: translateX(-50%);
-            color: white;
-            font-size: 14px;
-            text-align: center;
-            background-color: rgba(10, 25, 47, 0.7);
-            padding: 8px 15px;
-            border-radius: 5px;
-            z-index: 20;
-            width: 80%;
-            max-width: 400px;
-        }
-        .timer-bar-container {
-            position: absolute;
-            bottom: 60px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 80%;
-            max-width: 500px;
-            height: 10px;
-            background-color: rgba(255, 255, 255, 0.2);
-            border-radius: 5px;
-            overflow: hidden;
-            z-index: 20;
-        }
-        .timer-bar {
-            height: 100%;
-            width: 100%;
-            background: linear-gradient(90deg, #64ffda, #4cffcb);
-            transition: width 1s linear;
-        }
-        .text-bubble {
-            position: absolute;
-            background-color: white;
-            border-radius: 15px;
-            padding: 10px;
-            max-width: 200px;
-            font-size: 14px;
-            z-index: 15;
-            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
-            border: 2px solid #333;
-            opacity: 0;
-            transform: translateY(0);
-            transition: opacity 0.3s, transform 2s;
-        }
-        .text-bubble:after {
-            content: '';
-            position: absolute;
-            bottom: -10px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 0;
-            height: 0;
-            border-left: 10px solid transparent;
-            border-right: 10px solid transparent;
-            border-top: 10px solid white;
-        }
-        .text-bubble.show {
-            opacity: 1;
-            transform: translateY(-20px);
-        }
-        .points-popup {
-            position: absolute;
-            color: white;
+            transition: transform 0.2s;
             font-weight: bold;
-            font-size: 20px;
-            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.7);
-            z-index: 15;
-            opacity: 0;
-            transform: translateY(0);
-            transition: opacity 0.3s, transform 1s;
         }
-        .points-popup.show {
-            opacity: 1;
-            transform: translateY(-30px);
+
+        .restart-btn:hover {
+            transform: scale(1.05);
         }
-        #about-icon {
-            position: fixed;
-            bottom: 10px;
-            left: 10px;
-            width: 30px;
-            height: 30px;
-            background-color: #64ffda;
-            border-radius: 50%;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            cursor: pointer;
-            font-weight: bold;
-            font-size: 18px;
-            z-index: 1000;
+
+        .restart-btn:active {
+            transform: scale(0.95);
         }
-        #about-text {
-            position: fixed;
-            bottom: 50px;
-            left: 10px;
-            background-color: rgba(10, 25, 47, 0.9);
-            color: white;
-            padding: 10px;
-            border-radius: 5px;
-            font-size: 14px;
-            max-width: 250px;
-            display: none;
-            z-index: 1000;
-            border: 1px solid #64ffda;
-        }
-        #about-text a {
-            color: #64ffda;
-            text-decoration: none;
-        }
-        #about-text a:hover {
-            text-decoration: underline;
+
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 2em;
+            }
+
+            canvas {
+                max-width: 100%;
+                height: auto;
+            }
         }
     </style>
 </head>
 <body>
-    <div id="game-area">
-        <div id="header">
-            <h1 id="title">🍕 Tech Lunch Rush 💻</h1>
-            <div id="subtitle">Feed the silly developer before deadline!</div>
+    <div class="game-container">
+        <h1>Snake Game</h1>
+
+        <div class="score-board">
+            <div class="score">Score: <span id="score">0</span></div>
         </div>
-        
-        <div id="stats">
-            <div class="stat-container">
-                <div class="stat-label">Energy</div>
-                <div id="score" class="stat-value">0</div>
-            </div>
-            <div class="stat-container">
-                <div class="stat-label">Time</div>
-                <div id="timer" class="stat-value">60s</div>
-            </div>
+
+        <canvas id="gameCanvas" width="400" height="400"></canvas>
+
+        <div class="controls">
+            Use Arrow Keys to control the snake<br>
+            Eat the red food to grow and score points
         </div>
-        
-        <div class="timer-bar-container">
-            <div id="timer-bar" class="timer-bar"></div>
-        </div>
-        
-        <div id="instructions">Drag or use arrow keys to move the hungry dev</div>
-        
-        <div id="game-over">
-            <h2>Lunch Break Over!</h2>
-            <p id="final-score">Energy Gained: 0</p>
-            <p id="final-message">Back to coding! (Or grab a real lunch)</p>
-            <button id="restart-button" style="font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif; background-color: #64ffda; border: none; color: #0a192f; padding: 12px 25px; text-align: center; font-size: 16px; margin: 10px 2px; cursor: pointer; border-radius: 5px; font-weight: 600;">Play Again</button>
-            <button id="share-button" style="font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif; background-color: #64ffda; border: none; color: #0a192f; padding: 12px 25px; text-align: center; font-size: 16px; margin: 10px 2px; cursor: pointer; border-radius: 5px; font-weight: 600;">Share Score</button>
-        </div>
-        
-        <div id="desk"></div>
-        <div id="dev">
-            <svg width="160" height="160" viewBox="0 0 160 160">
-                <!-- Body -->
-                <rect x="50" y="80" width="60" height="70" rx="10" fill="#4834d4" />
-                
-                <!-- Head -->
-                <circle cx="80" cy="60" r="30" fill="#ffccaa" />
-                
-                <!-- Hair - messy style -->
-                <path d="M60 40 Q70 20 80 30 Q90 15 100 40" stroke="#663300" stroke-width="10" fill="none" />
-                <path d="M55 45 Q65 30 75 38" stroke="#663300" stroke-width="8" fill="none" />
-                <path d="M85 38 Q95 25 105 45" stroke="#663300" stroke-width="8" fill="none" />
-                
-                <!-- Glasses - big nerdy style -->
-                <rect x="55" y="55" width="50" height="15" rx="5" fill="none" stroke="#333" stroke-width="3" />
-                <rect x="55" y="55" width="20" height="15" rx="5" fill="none" stroke="#333" stroke-width="3" />
-                <rect x="85" y="55" width="20" height="15" rx="5" fill="none" stroke="#333" stroke-width="3" />
-                
-                <!-- Eyes (behind glasses) -->
-                <circle cx="65" cy="62" r="5" fill="#333" />
-                <circle cx="95" cy="62" r="5" fill="#333" />
-                
-                <!-- Mouth -->
-                <path id="mouth" d="M65 80 Q80 90 95 80" stroke="#333" stroke-width="3" fill="none" />
-                
-                <!-- T-Shirt Text -->
-                <text x="80" y="110" font-family="monospace" font-size="10" text-anchor="middle" fill="white">!==!</text>
-                
-                <!-- Arms -->
-                <rect x="30" y="85" width="20" height="10" rx="5" fill="#ffccaa" />
-                <rect x="110" y="85" width="20" height="10" rx="5" fill="#ffccaa" />
-            </svg>
-        </div>
-        
-        <div id="about-icon" style="cursor: pointer; user-select: none; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none;" onclick="toggleAbout()">i</div>
-        <div id="about-text">Game by whadar - <a href="https://twitter.com/whadar" target="_blank" rel="noopener noreferrer">Twitter</a></div>
-        
-        <a target="_blank" href="https://jam.pieter.com" rel="noopener noreferrer" style="font-family: 'system-ui', sans-serif; position: fixed; bottom: -1px; right: -1px; padding: 7px; font-size: 14px; font-weight: bold; background: #fff; color: #000; text-decoration: none; border-top-left-radius: 12px; z-index: 10000; border: 1px solid #fff; user-select: none; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none;">🕹️ Vibe Jam 2025</a>
+    </div>
+
+    <div class="game-over" id="gameOver">
+        <h2>Game Over!</h2>
+        <p>Final Score: <span id="finalScore">0</span></p>
+        <button class="restart-btn" onclick="restartGame()">Play Again</button>
     </div>
 
     <script>
-        // Game variables
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
+        const gameOverElement = document.getElementById('gameOver');
+        const finalScoreElement = document.getElementById('finalScore');
+
+        // Game settings
+        const gridSize = 20;
+        const tileCount = canvas.width / gridSize;
+
+        // Snake
+        let snake = [
+            {x: 10, y: 10}
+        ];
+        let velocityX = 0;
+        let velocityY = 0;
+
+        // Food
+        let foodX = 15;
+        let foodY = 15;
+
+        // Score
         let score = 0;
-        let timeLeft = 60;
-        let gameActive = true;
-        let foods = [];
-        let devLeft = window.innerWidth / 2 - 80; // pixels from left
-        let devWidth = 160;
-        let devMovingLeft = false;
-        let devMovingRight = false;
-        let touchStartX = 0;
-        let gameStarted = false;
-        let bubbleTimeout = null;
-        let pointsTimeout = null;
-        const gameArea = document.getElementById('game-area');
-        const dev = document.getElementById('dev');
-        const mouth = document.getElementById('mouth');
-        const bubble = document.createElement('div');
-        bubble.className = 'text-bubble';
-        gameArea.appendChild(bubble);
-        
-        const pointsPopup = document.createElement('div');
-        pointsPopup.className = 'points-popup';
-        gameArea.appendChild(pointsPopup);
-        
-        // Function to toggle about text
-        function toggleAbout() {
-            const aboutText = document.getElementById('about-text');
-            if (aboutText.style.display === 'block') {
-                aboutText.style.display = 'none';
-            } else {
-                aboutText.style.display = 'block';
+
+        // Game state
+        let gameRunning = true;
+        let gameSpeed = 100;
+
+        // Direction input buffer
+        let inputQueue = [];
+
+        // Keyboard controls
+        document.addEventListener('keydown', changeDirection);
+
+        function changeDirection(event) {
+            const key = event.key;
+
+            // Prevent default arrow key scrolling
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(key)) {
+                event.preventDefault();
+            }
+
+            // Get the last direction from queue, or current direction if queue is empty
+            const lastDirection = inputQueue.length > 0
+                ? inputQueue[inputQueue.length - 1]
+                : { x: velocityX, y: velocityY };
+
+            // Add direction to queue only if it's valid
+            if (key === 'ArrowUp' && lastDirection.y === 0) {
+                inputQueue.push({ x: 0, y: -1 });
+            } else if (key === 'ArrowDown' && lastDirection.y === 0) {
+                inputQueue.push({ x: 0, y: 1 });
+            } else if (key === 'ArrowLeft' && lastDirection.x === 0) {
+                inputQueue.push({ x: -1, y: 0 });
+            } else if (key === 'ArrowRight' && lastDirection.x === 0) {
+                inputQueue.push({ x: 1, y: 0 });
+            }
+
+            // Limit queue size
+            if (inputQueue.length > 2) {
+                inputQueue.shift();
             }
         }
-        
-        // Food types with their properties
-        const foodTypes = [
-            { name: 'pizza', emoji: '🍕', points: 5, description: 'Code Fuel' },
-            { name: 'burger', emoji: '🍔', points: 7, description: 'Debug Boost' },
-            { name: 'coffee', emoji: '☕', points: 10, description: 'Caffeine Rush' },
-            { name: 'donut', emoji: '🍩', points: 3, description: 'Sugar Spike' },
-            { name: 'energy', emoji: '🥤', points: 15, description: 'All-nighter Power' },
-            { name: 'mouse', emoji: '🖱️', points: -8, description: 'Legacy Hardware' }
-        ];
-        
-        // Funny tech quotes when eating
-        const funnyQuotes = [
-            "It's not a bug, it's a feature!",
-            "Have you tried turning it off and on again?",
-            "Hello World! Of Food!",
-            "Byte me!",
-            "Debugging requires fuel!",
-            "Coffee is just bean soup!",
-            "My code is compiling...",
-            "I'm not lazy, I'm in energy saving mode",
-            "There's no place like 127.0.0.1",
-            "I need more RAM... and food",
-            "TODO: Eat more",
-            "Keyboard not found. Press F1 to continue eating",
-            "404: Hunger not found",
-            "That's what she .said()",
-            "I'm on a seafood diet. I see food and I eat it!",
-            "import food as energy",
-            "while(hungry){eat();}",
-            "git commit -m 'lunch break'",
-            "Hunger overflow error",
-            "sudo make me a sandwich"
-        ];
-        
-        // Negative quotes for when eating the mouse
-        const negativeQuotes = [
-            "This mouse tastes like PS/2 port!",
-            "Ugh! Hardware doesn't belong in my stomach!",
-            "I prefer wireless meals!",
-            "Tastes like legacy code!",
-            "My digestive system can't parse this!",
-            "Not compatible with my food drivers!",
-            "Should have upgraded to touchscreen!",
-            "Error 418: I'm a developer, not a mouse eater!"
-        ];
-        
-        // Initialize the game
-        window.onload = function() {
-            // Start game with a slight delay to ensure everything is loaded
-            setTimeout(startGame, 100);
-            
-            // Controls
-            document.addEventListener('keydown', handleKeyDown);
-            document.addEventListener('keyup', handleKeyUp);
-            
-            // Mobile controls
-            dev.addEventListener('touchstart', handleTouchStart);
-            document.addEventListener('touchmove', handleTouchMove);
-            document.addEventListener('touchend', handleTouchEnd);
-            
-            // Set up restart button with direct click handler, not event listener
-            const restartBtn = document.getElementById('restart-button');
-            restartBtn.onclick = function() {
-                restartGame();
-                return false; // Prevent default action
+
+        function drawGame() {
+            if (!gameRunning) return;
+
+            // Process input queue
+            if (inputQueue.length > 0) {
+                const direction = inputQueue.shift();
+                velocityX = direction.x;
+                velocityY = direction.y;
+            }
+
+            // Move snake
+            const head = {
+                x: snake[0].x + velocityX,
+                y: snake[0].y + velocityY
             };
-            
-            // Make sure links are clickable on mobile
-            const allLinks = document.querySelectorAll('a');
-            allLinks.forEach(link => {
-                link.addEventListener('touchend', (e) => {
-                    e.stopPropagation();
-                });
-            });
-        };
-        
-        function startGame() {
-            if (gameStarted) return;
-            gameStarted = true;
-            
-            // Set dev initial position
-            updateDevPosition();
-            
-            // Create initial food
-            setTimeout(createFood, 500);
-            setTimeout(createFood, 1000);
-            setTimeout(createFood, 1500);
-            
-            // Start timer
-            startTimer();
-            
-            // Start animation loop
-            requestAnimationFrame(gameLoop);
-        }
-        
-        function updateDevPosition() {
-            // Clamp position to prevent going off-screen
-            devLeft = Math.max(0, Math.min(window.innerWidth - devWidth, devLeft));
-            dev.style.left = devLeft + 'px';
-            dev.style.transform = 'translateX(0)'; // Override default transform
-        }
-        
-        function createFood() {
-            if (!gameActive) return;
-            
-            // Pick random food type
-            const randomValue = Math.random();
-            let foodType;
-            
-            // Give the mouse (negative points) a 15% chance of appearing
-            if (randomValue < 0.15) {
-                foodType = foodTypes[5]; // Mouse
-            } else {
-                // Pick from the regular food items (indexes 0-4)
-                const index = Math.floor(Math.random() * 5);
-                foodType = foodTypes[index];
+
+            // Check wall collision
+            if (head.x < 0 || head.x >= tileCount || head.y < 0 || head.y >= tileCount) {
+                endGame();
+                return;
             }
-            
-            // Create food element
-            const food = document.createElement('div');
-            food.className = 'food';
-            food.innerHTML = `<div style="font-size: 40px; text-align: center;">${foodType.emoji}</div>`;
-            
-            // Set random position
-            const foodLeft = Math.random() * (window.innerWidth - 60);
-            food.style.left = foodLeft + 'px';
-            food.style.top = '-60px';
-            
-            // Calculate velocity - increases based on elapsed time
-            let velocity = Math.random() * 2 + 1;
-            // Speed up as time progresses (up to 2x faster at the end)
-            const timeElapsed = 60 - timeLeft;
-            const speedMultiplier = 1 + (timeElapsed / 60);
-            velocity *= speedMultiplier;
-            
-            // Add to game area
-            gameArea.appendChild(food);
-            
-            // Add to foods array
-            foods.push({
-                element: food,
-                left: foodLeft,
-                top: -60,
-                velocity: velocity,
-                points: foodType.points,
-                description: foodType.description
-            });
-        }
-        
-        function handleKeyDown(e) {
-            if (e.key === 'ArrowLeft') {
-                devMovingLeft = true;
-            } else if (e.key === 'ArrowRight') {
-                devMovingRight = true;
-            }
-        }
-        
-        function handleKeyUp(e) {
-            if (e.key === 'ArrowLeft') {
-                devMovingLeft = false;
-            } else if (e.key === 'ArrowRight') {
-                devMovingRight = false;
-            }
-        }
-        
-        function handleTouchStart(e) {
-            if (!gameActive) return;
-            e.preventDefault();
-            touchStartX = e.touches[0].clientX;
-        }
-        
-        function handleTouchMove(e) {
-            if (!gameActive || !touchStartX) return;
-            e.preventDefault();
-            
-            const touchX = e.touches[0].clientX;
-            devLeft += (touchX - touchStartX);
-            updateDevPosition();
-            touchStartX = touchX;
-        }
-        
-        function handleTouchEnd(e) {
-            e.preventDefault();
-            touchStartX = 0;
-        }
-        
-        function startTimer() {
-            // Update timer bar
-            const timerBar = document.getElementById('timer-bar');
-            timerBar.style.width = '100%';
-            
-            const timerInterval = setInterval(() => {
-                if (!gameActive) {
-                    clearInterval(timerInterval);
+
+            // Check self collision
+            for (let i = 0; i < snake.length; i++) {
+                if (head.x === snake[i].x && head.y === snake[i].y) {
+                    endGame();
                     return;
                 }
-                
-                timeLeft--;
-                document.getElementById('timer').textContent = `${timeLeft}s`;
-                
-                // Update timer bar
-                timerBar.style.width = `${(timeLeft / 60) * 100}%`;
-                
-                if (timeLeft <= 10) {
-                    // Add urgency effect when time is low
-                    timerBar.style.background = 'linear-gradient(90deg, #FF6B6B, #FF5252)';
-                }
-                
-                if (timeLeft <= 0) {
-                    endGame();
-                    clearInterval(timerInterval);
-                }
-                
-                // Random food spawn
-                if (Math.random() < 0.1 && foods.length < 10) {
-                    createFood();
-                }
-            }, 1000);
-        }
-        
-        function gameLoop() {
-            if (gameActive) {
-                // Move dev based on keyboard input
-                if (devMovingLeft) {
-                    devLeft -= 10;
-                    updateDevPosition();
-                }
-                if (devMovingRight) {
-                    devLeft += 10;
-                    updateDevPosition();
-                }
-                
-                // Move foods down
-                for (let i = foods.length - 1; i >= 0; i--) {
-                    const food = foods[i];
-                    food.top += food.velocity;
-                    food.element.style.top = food.top + 'px';
-                    
-                    // Check for collision
-                    if (checkCollision(food)) {
-                        // Eat food
-                        eatFood(food, i);
-                    }
-                    
-                    // Remove food if it falls off screen
-                    if (food.top > window.innerHeight) {
-                        gameArea.removeChild(food.element);
-                        foods.splice(i, 1);
-                    }
-                }
-                
-                // Animate mouth
-                const mouthY = 80 + Math.sin(Date.now() / 300) * 2;
-                mouth.setAttribute('d', `M65 ${mouthY} Q80 ${mouthY + 10} 95 ${mouthY}`);
             }
-            
-            requestAnimationFrame(gameLoop);
-        }
-        
-        function checkCollision(food) {
-            const devRect = dev.getBoundingClientRect();
-            const foodRect = food.element.getBoundingClientRect();
-            
-            return !(
-                devRect.right < foodRect.left || 
-                devRect.left > foodRect.right || 
-                devRect.bottom - 70 < foodRect.top || 
-                devRect.top + 70 > foodRect.bottom
+
+            snake.unshift(head);
+
+            // Check food collision
+            if (head.x === foodX && head.y === foodY) {
+                score++;
+                scoreElement.textContent = score;
+                placeFood();
+
+                // Increase speed slightly with each food
+                if (gameSpeed > 50) {
+                    gameSpeed -= 2;
+                }
+            } else {
+                snake.pop();
+            }
+
+            // Clear canvas
+            ctx.fillStyle = '#1a1a2e';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw grid lines
+            ctx.strokeStyle = '#2a2a3e';
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= tileCount; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * gridSize, 0);
+                ctx.lineTo(i * gridSize, canvas.height);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(0, i * gridSize);
+                ctx.lineTo(canvas.width, i * gridSize);
+                ctx.stroke();
+            }
+
+            // Draw snake
+            for (let i = 0; i < snake.length; i++) {
+                if (i === 0) {
+                    // Snake head - brighter green
+                    ctx.fillStyle = '#4ade80';
+                } else {
+                    // Snake body - gradient from bright to darker green
+                    const opacity = 1 - (i / snake.length) * 0.5;
+                    ctx.fillStyle = `rgba(34, 197, 94, ${opacity})`;
+                }
+
+                ctx.fillRect(
+                    snake[i].x * gridSize + 1,
+                    snake[i].y * gridSize + 1,
+                    gridSize - 2,
+                    gridSize - 2
+                );
+
+                // Add eyes to head
+                if (i === 0) {
+                    ctx.fillStyle = 'white';
+                    const eyeSize = 3;
+                    const eyeOffset = 5;
+
+                    // Determine eye position based on direction
+                    if (velocityX === 1) { // Moving right
+                        ctx.fillRect(snake[i].x * gridSize + gridSize - eyeOffset - eyeSize, snake[i].y * gridSize + eyeOffset, eyeSize, eyeSize);
+                        ctx.fillRect(snake[i].x * gridSize + gridSize - eyeOffset - eyeSize, snake[i].y * gridSize + gridSize - eyeOffset - eyeSize, eyeSize, eyeSize);
+                    } else if (velocityX === -1) { // Moving left
+                        ctx.fillRect(snake[i].x * gridSize + eyeOffset, snake[i].y * gridSize + eyeOffset, eyeSize, eyeSize);
+                        ctx.fillRect(snake[i].x * gridSize + eyeOffset, snake[i].y * gridSize + gridSize - eyeOffset - eyeSize, eyeSize, eyeSize);
+                    } else if (velocityY === 1) { // Moving down
+                        ctx.fillRect(snake[i].x * gridSize + eyeOffset, snake[i].y * gridSize + gridSize - eyeOffset - eyeSize, eyeSize, eyeSize);
+                        ctx.fillRect(snake[i].x * gridSize + gridSize - eyeOffset - eyeSize, snake[i].y * gridSize + gridSize - eyeOffset - eyeSize, eyeSize, eyeSize);
+                    } else if (velocityY === -1) { // Moving up
+                        ctx.fillRect(snake[i].x * gridSize + eyeOffset, snake[i].y * gridSize + eyeOffset, eyeSize, eyeSize);
+                        ctx.fillRect(snake[i].x * gridSize + gridSize - eyeOffset - eyeSize, snake[i].y * gridSize + eyeOffset, eyeSize, eyeSize);
+                    }
+                }
+            }
+
+            // Draw food
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.arc(
+                foodX * gridSize + gridSize / 2,
+                foodY * gridSize + gridSize / 2,
+                gridSize / 2 - 2,
+                0,
+                Math.PI * 2
             );
+            ctx.fill();
+
+            // Add shine to food
+            ctx.fillStyle = '#fca5a5';
+            ctx.beginPath();
+            ctx.arc(
+                foodX * gridSize + gridSize / 2 - 3,
+                foodY * gridSize + gridSize / 2 - 3,
+                3,
+                0,
+                Math.PI * 2
+            );
+            ctx.fill();
         }
-        
-        function eatFood(food, index) {
-            // Add points
-            score += food.points;
-            document.getElementById('score').textContent = score;
-            
-            // Show points popup
-            const foodRect = food.element.getBoundingClientRect();
-            showPointsPopup(foodRect.left + foodRect.width / 2, foodRect.top, food.points, food.description);
-            
-            // Show funny quote - different for negative points
-            const isNegative = food.points < 0;
-            showTextBubble(isNegative);
-            
-            // Animate mouth - different for negative points
-            if (isNegative) {
-                // Frown for mouse
-                mouth.setAttribute('d', 'M65 85 Q80 75 95 85');
-            } else {
-                // Wide open for food
-                mouth.setAttribute('d', 'M65 80 Q80 100 95 80');
-            }
-            
-            setTimeout(() => {
-                if (gameActive) {
-                    mouth.setAttribute('d', 'M65 80 Q80 90 95 80');
-                }
-            }, 300);
-            
-            // Remove food safely
-            try {
-                if (food.element && food.element.parentNode === gameArea) {
-                    gameArea.removeChild(food.element);
-                }
-            } catch (e) {
-                console.log("Food already removed:", e);
-            }
-            
-            foods.splice(index, 1);
-            
-            // Create new food with delay
-            setTimeout(createFood, Math.random() * 500 + 100);
-        }
-        
-        function showPointsPopup(x, y, points, description) {
-            // Clear any existing animation
-            if (pointsTimeout) {
-                clearTimeout(pointsTimeout);
-                pointsPopup.classList.remove('show');
-            }
-            
-            // Set text and position
-            pointsPopup.textContent = (points >= 0) ? `+${points} ${description}` : `${points} ${description}`;
-            pointsPopup.style.left = x + 'px';
-            pointsPopup.style.top = y + 'px';
-            
-            // Set color based on points
-            if (points < 0) {
-                pointsPopup.style.color = '#FF3333'; // Red for negative points
-            } else if (points >= 10) {
-                pointsPopup.style.color = '#64ffda'; // Teal for high points
-            } else if (points >= 5) {
-                pointsPopup.style.color = '#FFA500'; // Orange for medium points
-            } else {
-                pointsPopup.style.color = '#FF69B4'; // Pink for low points
-            }
-            
-            // Show and animate
-            setTimeout(() => {
-                pointsPopup.classList.add('show');
-                
-                // Hide after animation
-                pointsTimeout = setTimeout(() => {
-                    pointsPopup.classList.remove('show');
-                }, 1000);
-            }, 10);
-        }
-        
-        function showTextBubble(isNegative = false) {
-            // Get random quote
-            const quotes = isNegative ? negativeQuotes : funnyQuotes;
-            const quote = quotes[Math.floor(Math.random() * quotes.length)];
-            
-            // Clear any existing animation
-            if (bubbleTimeout) {
-                clearTimeout(bubbleTimeout);
-                bubble.classList.remove('show');
-            }
-            
-            // Set text and position
-            bubble.textContent = quote;
-            const devRect = dev.getBoundingClientRect();
-            bubble.style.left = (devRect.left + devRect.width / 2 - 100) + 'px';
-            bubble.style.top = (devRect.top - 60) + 'px';
-            
-            if (isNegative) {
-                bubble.style.backgroundColor = '#ffcccc';
-                bubble.style.borderColor = '#ff3333';
-            } else {
-                bubble.style.backgroundColor = 'white';
-                bubble.style.borderColor = '#333';
-            }
-            
-            // Show and animate
-            setTimeout(() => {
-                bubble.classList.add('show');
-                
-                // Hide after animation
-                bubbleTimeout = setTimeout(() => {
-                    bubble.classList.remove('show');
-                }, 2000);
-            }, 10);
-        }
-        
-        function endGame() {
-            gameActive = false;
-            document.getElementById('final-score').textContent = `Energy Gained: ${score}`;
-            document.getElementById('game-over').style.display = 'block';
-            
-            // Setup share button with direct onclick handler
-            document.getElementById('share-button').onclick = function() {
-                const tweetText = encodeURIComponent(`I just scored ${score} energy points in Tech Lunch Rush! Can you beat my score? Play now at https://devibe.whadar.com #TechLunchRush`);
-                const twitterUrl = `https://twitter.com/intent/tweet?text=${tweetText}`;
-                window.open(twitterUrl, '_blank');
-                return false; // Prevent default button behavior
-            };
-            
-            // Clear all animations
-            if (bubbleTimeout) {
-                clearTimeout(bubbleTimeout);
-            }
-            if (pointsTimeout) {
-                clearTimeout(pointsTimeout);
-            }
-        }
-        
-        function restartGame() {
-            // Reset game variables
-            score = 0;
-            timeLeft = 60;
-            gameActive = true;
-            gameStarted = false; // Reset game started flag to force a fresh start
-            
-            // Clear all foods safely
-            for (let i = foods.length - 1; i >= 0; i--) {
-                try {
-                    if (foods[i].element && foods[i].element.parentNode === gameArea) {
-                        gameArea.removeChild(foods[i].element);
+
+        function placeFood() {
+            let validPosition = false;
+
+            while (!validPosition) {
+                foodX = Math.floor(Math.random() * tileCount);
+                foodY = Math.floor(Math.random() * tileCount);
+
+                validPosition = true;
+                for (let segment of snake) {
+                    if (segment.x === foodX && segment.y === foodY) {
+                        validPosition = false;
+                        break;
                     }
-                } catch (e) {
-                    console.log("Error removing food:", e);
                 }
             }
-            foods = [];
-            
-            // Reset UI
-            document.getElementById('score').textContent = '0';
-            document.getElementById('timer').textContent = '60s';
-            document.getElementById('game-over').style.display = 'none';
-            
-            // Reset timer bar
-            const timerBar = document.getElementById('timer-bar');
-            timerBar.style.width = '100%';
-            timerBar.style.background = 'linear-gradient(90deg, #64ffda, #4cffcb)';
-            
-            // Hide bubbles
-            bubble.classList.remove('show');
-            pointsPopup.classList.remove('show');
-            
-            // Start game again with a small delay to ensure clean restart
-            setTimeout(startGame, 100);
         }
-        
-        // Handle window resize
-        window.addEventListener('resize', function() {
-            // Ensure dev stays on screen
-            updateDevPosition();
-        });
+
+        function endGame() {
+            gameRunning = false;
+            finalScoreElement.textContent = score;
+            gameOverElement.style.display = 'block';
+        }
+
+        function restartGame() {
+            // Reset game state
+            snake = [{x: 10, y: 10}];
+            velocityX = 0;
+            velocityY = 0;
+            score = 0;
+            scoreElement.textContent = score;
+            gameSpeed = 100;
+            inputQueue = [];
+            gameRunning = true;
+
+            // Hide game over screen
+            gameOverElement.style.display = 'none';
+
+            // Place new food
+            placeFood();
+
+            // Start game loop
+            gameLoop();
+        }
+
+        function gameLoop() {
+            if (gameRunning) {
+                drawGame();
+                setTimeout(gameLoop, gameSpeed);
+            }
+        }
+
+        // Start the game
+        placeFood();
+        gameLoop();
     </script>
 </body>
 </html>
