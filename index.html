@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Snake Game</title>
+    <title>Animal Collector - Cute Kids Game</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.7.0/p5.min.js"></script>
     <style>
         * {
             margin: 0;
@@ -17,8 +18,8 @@
             justify-content: center;
             align-items: center;
             min-height: 100vh;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            font-family: 'Comic Sans MS', 'Arial', sans-serif;
             padding: 20px;
         }
 
@@ -27,373 +28,504 @@
         }
 
         h1 {
-            color: white;
+            color: #ff6b9d;
             margin-bottom: 20px;
             font-size: 2.5em;
-            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
         }
 
-        .score-board {
+        .info-panel {
             background: rgba(255, 255, 255, 0.9);
             padding: 15px 30px;
-            border-radius: 10px;
+            border-radius: 15px;
             margin-bottom: 20px;
             box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            display: flex;
+            gap: 30px;
+            justify-content: center;
+            flex-wrap: wrap;
         }
 
-        .score {
-            font-size: 1.5em;
-            color: #667eea;
+        .stat {
+            font-size: 1.2em;
+            color: #ff6b9d;
             font-weight: bold;
         }
 
         canvas {
-            background-color: #1a1a2e;
             border: 4px solid white;
-            border-radius: 10px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
             display: block;
         }
 
         .controls {
             margin-top: 20px;
-            color: white;
+            color: #ff6b9d;
             font-size: 1em;
-            background: rgba(0,0,0,0.3);
+            background: rgba(255, 255, 255, 0.8);
             padding: 15px;
             border-radius: 10px;
-        }
-
-        .game-over {
-            position: fixed;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            background: white;
-            padding: 40px;
-            border-radius: 20px;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
-            display: none;
-            text-align: center;
-            z-index: 1000;
-        }
-
-        .game-over h2 {
-            color: #667eea;
-            margin-bottom: 20px;
-            font-size: 2em;
-        }
-
-        .game-over p {
-            font-size: 1.2em;
-            margin-bottom: 20px;
-            color: #333;
-        }
-
-        .restart-btn {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border: none;
-            padding: 15px 40px;
-            font-size: 1.2em;
-            border-radius: 30px;
-            cursor: pointer;
-            transition: transform 0.2s;
             font-weight: bold;
-        }
-
-        .restart-btn:hover {
-            transform: scale(1.05);
-        }
-
-        .restart-btn:active {
-            transform: scale(0.95);
         }
 
         @media (max-width: 600px) {
             h1 {
                 font-size: 2em;
             }
-
-            canvas {
-                max-width: 100%;
-                height: auto;
-            }
         }
     </style>
 </head>
 <body>
     <div class="game-container">
-        <h1>Snake Game</h1>
+        <h1>🌟 Animal Collector 🌟</h1>
 
-        <div class="score-board">
-            <div class="score">Score: <span id="score">0</span></div>
+        <div class="info-panel">
+            <div class="stat">You: <span id="playerScore">0</span> 🐾</div>
+            <div class="stat">Red Bot: <span id="bot1Score">0</span> 🐾</div>
+            <div class="stat">Blue Bot: <span id="bot2Score">0</span> 🐾</div>
+            <div class="stat">Green Bot: <span id="bot3Score">0</span> 🐾</div>
         </div>
 
-        <canvas id="gameCanvas" width="400" height="400"></canvas>
+        <div id="canvasContainer"></div>
 
         <div class="controls">
-            Use Arrow Keys to control the snake<br>
-            Eat the red food to grow and score points
+            ⌨️ Use WASD or Arrow Keys to move • 🐾 Collect animals to grow your train!
         </div>
-    </div>
-
-    <div class="game-over" id="gameOver">
-        <h2>Game Over!</h2>
-        <p>Final Score: <span id="finalScore">0</span></p>
-        <button class="restart-btn" onclick="restartGame()">Play Again</button>
     </div>
 
     <script>
-        const canvas = document.getElementById('gameCanvas');
-        const ctx = canvas.getContext('2d');
-        const scoreElement = document.getElementById('score');
-        const gameOverElement = document.getElementById('gameOver');
-        const finalScoreElement = document.getElementById('finalScore');
+        // Game configuration
+        const CONFIG = {
+            width: 800,
+            height: 600,
+            maxAnimals: 15,
+            kidSpeed: 2.5,
+            botSpeed: 2,
+            collectionRadius: 25,
+            animalSpawnRate: 0.02
+        };
 
-        // Game settings
-        const gridSize = 20;
-        const tileCount = canvas.width / gridSize;
-
-        // Snake
-        let snake = [
-            {x: 10, y: 10}
+        // Animal types with emojis
+        const ANIMAL_TYPES = [
+            { emoji: '🐰', color: '#FFB6C1' },
+            { emoji: '🐱', color: '#FFE4B5' },
+            { emoji: '🐶', color: '#E6E6FA' },
+            { emoji: '🐼', color: '#F0FFF0' },
+            { emoji: '🐨', color: '#FFF0F5' },
+            { emoji: '🐸', color: '#E0FFE0' },
+            { emoji: '🦊', color: '#FFE4C4' },
+            { emoji: '🐻', color: '#F5DEB3' }
         ];
-        let velocityX = 0;
-        let velocityY = 0;
 
-        // Food
-        let foodX = 15;
-        let foodY = 15;
+        let game;
 
-        // Score
-        let score = 0;
-
-        // Game state
-        let gameRunning = true;
-        let gameSpeed = 100;
-
-        // Direction input buffer
-        let inputQueue = [];
-
-        // Keyboard controls
-        document.addEventListener('keydown', changeDirection);
-
-        function changeDirection(event) {
-            const key = event.key;
-
-            // Prevent default arrow key scrolling
-            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(key)) {
-                event.preventDefault();
+        class Vector2D {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
             }
 
-            // Get the last direction from queue, or current direction if queue is empty
-            const lastDirection = inputQueue.length > 0
-                ? inputQueue[inputQueue.length - 1]
-                : { x: velocityX, y: velocityY };
-
-            // Add direction to queue only if it's valid
-            if (key === 'ArrowUp' && lastDirection.y === 0) {
-                inputQueue.push({ x: 0, y: -1 });
-            } else if (key === 'ArrowDown' && lastDirection.y === 0) {
-                inputQueue.push({ x: 0, y: 1 });
-            } else if (key === 'ArrowLeft' && lastDirection.x === 0) {
-                inputQueue.push({ x: -1, y: 0 });
-            } else if (key === 'ArrowRight' && lastDirection.x === 0) {
-                inputQueue.push({ x: 1, y: 0 });
+            add(v) {
+                return new Vector2D(this.x + v.x, this.y + v.y);
             }
 
-            // Limit queue size
-            if (inputQueue.length > 2) {
-                inputQueue.shift();
+            sub(v) {
+                return new Vector2D(this.x - v.x, this.y - v.y);
+            }
+
+            mult(scalar) {
+                return new Vector2D(this.x * scalar, this.y * scalar);
+            }
+
+            mag() {
+                return Math.sqrt(this.x * this.x + this.y * this.y);
+            }
+
+            normalize() {
+                const m = this.mag();
+                return m > 0 ? this.mult(1 / m) : new Vector2D(0, 0);
+            }
+
+            dist(v) {
+                return this.sub(v).mag();
             }
         }
 
-        function drawGame() {
-            if (!gameRunning) return;
-
-            // Process input queue
-            if (inputQueue.length > 0) {
-                const direction = inputQueue.shift();
-                velocityX = direction.x;
-                velocityY = direction.y;
+        class Animal {
+            constructor(x, y) {
+                this.pos = new Vector2D(x, y);
+                this.type = random(ANIMAL_TYPES);
+                this.size = 20;
+                this.bobOffset = random(TWO_PI);
+                this.bobSpeed = random(0.05, 0.1);
+                this.collected = false;
+                this.owner = null;
+                this.followIndex = 0;
+                this.targetPos = this.pos;
+                this.actualPos = this.pos;
             }
 
-            // Move snake
-            const head = {
-                x: snake[0].x + velocityX,
-                y: snake[0].y + velocityY
-            };
+            update(time) {
+                if (this.collected && this.owner) {
+                    // Follow behavior - smooth trailing
+                    const trail = this.owner.getTrailPosition(this.followIndex);
+                    this.targetPos = trail;
 
-            // Check wall collision
-            if (head.x < 0 || head.x >= tileCount || head.y < 0 || head.y >= tileCount) {
-                endGame();
-                return;
-            }
-
-            // Check self collision
-            for (let i = 0; i < snake.length; i++) {
-                if (head.x === snake[i].x && head.y === snake[i].y) {
-                    endGame();
-                    return;
-                }
-            }
-
-            snake.unshift(head);
-
-            // Check food collision
-            if (head.x === foodX && head.y === foodY) {
-                score++;
-                scoreElement.textContent = score;
-                placeFood();
-
-                // Increase speed slightly with each food
-                if (gameSpeed > 50) {
-                    gameSpeed -= 2;
-                }
-            } else {
-                snake.pop();
-            }
-
-            // Clear canvas
-            ctx.fillStyle = '#1a1a2e';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-            // Draw grid lines
-            ctx.strokeStyle = '#2a2a3e';
-            ctx.lineWidth = 1;
-            for (let i = 0; i <= tileCount; i++) {
-                ctx.beginPath();
-                ctx.moveTo(i * gridSize, 0);
-                ctx.lineTo(i * gridSize, canvas.height);
-                ctx.stroke();
-
-                ctx.beginPath();
-                ctx.moveTo(0, i * gridSize);
-                ctx.lineTo(canvas.width, i * gridSize);
-                ctx.stroke();
-            }
-
-            // Draw snake
-            for (let i = 0; i < snake.length; i++) {
-                if (i === 0) {
-                    // Snake head - brighter green
-                    ctx.fillStyle = '#4ade80';
+                    // Smooth interpolation
+                    const lerpFactor = 0.15;
+                    this.actualPos = new Vector2D(
+                        lerp(this.actualPos.x, this.targetPos.x, lerpFactor),
+                        lerp(this.actualPos.y, this.targetPos.y, lerpFactor)
+                    );
                 } else {
-                    // Snake body - gradient from bright to darker green
-                    const opacity = 1 - (i / snake.length) * 0.5;
-                    ctx.fillStyle = `rgba(34, 197, 94, ${opacity})`;
+                    this.actualPos = this.pos;
+                }
+            }
+
+            draw(time) {
+                push();
+
+                // 2.5D depth calculation
+                const depth = this.actualPos.y / CONFIG.height;
+                const scale = 0.6 + depth * 0.4;
+                const finalSize = this.size * scale;
+
+                // Bobbing animation
+                const bob = sin(time * this.bobSpeed + this.bobOffset) * 3;
+
+                // Shadow
+                fill(0, 0, 0, 30);
+                noStroke();
+                ellipse(this.actualPos.x, this.actualPos.y + 5, finalSize * 0.8, finalSize * 0.3);
+
+                // Draw animal
+                textAlign(CENTER, CENTER);
+                textSize(finalSize);
+                text(this.type.emoji, this.actualPos.x, this.actualPos.y + bob);
+
+                pop();
+            }
+        }
+
+        class Kid {
+            constructor(x, y, color, name) {
+                this.pos = new Vector2D(x, y);
+                this.color = color;
+                this.name = name;
+                this.size = 30;
+                this.collectedAnimals = [];
+                this.trail = [];
+                this.trailLength = 200;
+                this.bobOffset = random(TWO_PI);
+                this.legPhase = 0;
+            }
+
+            update(time) {
+                // Update trail
+                this.trail.unshift({x: this.pos.x, y: this.pos.y});
+                if (this.trail.length > this.trailLength) {
+                    this.trail.pop();
                 }
 
-                ctx.fillRect(
-                    snake[i].x * gridSize + 1,
-                    snake[i].y * gridSize + 1,
-                    gridSize - 2,
-                    gridSize - 2
-                );
+                // Update leg animation
+                this.legPhase += 0.2;
+            }
 
-                // Add eyes to head
-                if (i === 0) {
-                    ctx.fillStyle = 'white';
-                    const eyeSize = 3;
-                    const eyeOffset = 5;
+            getTrailPosition(index) {
+                const spacing = 30;
+                const trailIndex = Math.min(index * spacing, this.trail.length - 1);
+                if (trailIndex >= 0 && trailIndex < this.trail.length) {
+                    return new Vector2D(this.trail[trailIndex].x, this.trail[trailIndex].y);
+                }
+                return this.pos;
+            }
 
-                    // Determine eye position based on direction
-                    if (velocityX === 1) { // Moving right
-                        ctx.fillRect(snake[i].x * gridSize + gridSize - eyeOffset - eyeSize, snake[i].y * gridSize + eyeOffset, eyeSize, eyeSize);
-                        ctx.fillRect(snake[i].x * gridSize + gridSize - eyeOffset - eyeSize, snake[i].y * gridSize + gridSize - eyeOffset - eyeSize, eyeSize, eyeSize);
-                    } else if (velocityX === -1) { // Moving left
-                        ctx.fillRect(snake[i].x * gridSize + eyeOffset, snake[i].y * gridSize + eyeOffset, eyeSize, eyeSize);
-                        ctx.fillRect(snake[i].x * gridSize + eyeOffset, snake[i].y * gridSize + gridSize - eyeOffset - eyeSize, eyeSize, eyeSize);
-                    } else if (velocityY === 1) { // Moving down
-                        ctx.fillRect(snake[i].x * gridSize + eyeOffset, snake[i].y * gridSize + gridSize - eyeOffset - eyeSize, eyeSize, eyeSize);
-                        ctx.fillRect(snake[i].x * gridSize + gridSize - eyeOffset - eyeSize, snake[i].y * gridSize + gridSize - eyeOffset - eyeSize, eyeSize, eyeSize);
-                    } else if (velocityY === -1) { // Moving up
-                        ctx.fillRect(snake[i].x * gridSize + eyeOffset, snake[i].y * gridSize + eyeOffset, eyeSize, eyeSize);
-                        ctx.fillRect(snake[i].x * gridSize + gridSize - eyeOffset - eyeSize, snake[i].y * gridSize + eyeOffset, eyeSize, eyeSize);
+            collectAnimal(animal) {
+                if (!animal.collected) {
+                    animal.collected = true;
+                    animal.owner = this;
+                    animal.followIndex = this.collectedAnimals.length;
+                    this.collectedAnimals.push(animal);
+                }
+            }
+
+            draw(time) {
+                push();
+
+                // 2.5D depth
+                const depth = this.pos.y / CONFIG.height;
+                const scale = 0.7 + depth * 0.3;
+                const finalSize = this.size * scale;
+
+                // Shadow
+                fill(0, 0, 0, 40);
+                noStroke();
+                ellipse(this.pos.x, this.pos.y + 8, finalSize * 1.2, finalSize * 0.4);
+
+                // Body bobbing
+                const bob = sin(time * 0.1 + this.bobOffset) * 2;
+
+                // Legs (simple walking animation)
+                const legSwing = sin(this.legPhase) * 5;
+                stroke(this.color);
+                strokeWeight(4);
+                line(this.pos.x - 6, this.pos.y + bob + 8, this.pos.x - 6, this.pos.y + bob + 15 + legSwing);
+                line(this.pos.x + 6, this.pos.y + bob + 8, this.pos.x + 6, this.pos.y + bob + 15 - legSwing);
+
+                // Body
+                fill(this.color);
+                noStroke();
+                ellipse(this.pos.x, this.pos.y + bob, finalSize * 0.8, finalSize);
+
+                // Head
+                fill(lerpColor(color(this.color), color(255), 0.3));
+                ellipse(this.pos.x, this.pos.y + bob - finalSize * 0.5, finalSize * 0.7);
+
+                // Eyes
+                fill(255);
+                ellipse(this.pos.x - 6, this.pos.y + bob - finalSize * 0.5, 8, 10);
+                ellipse(this.pos.x + 6, this.pos.y + bob - finalSize * 0.5, 8, 10);
+
+                // Pupils
+                fill(0);
+                ellipse(this.pos.x - 6, this.pos.y + bob - finalSize * 0.5 + 2, 4, 4);
+                ellipse(this.pos.x + 6, this.pos.y + bob - finalSize * 0.5 + 2, 4, 4);
+
+                // Smile
+                noFill();
+                stroke(0);
+                strokeWeight(2);
+                arc(this.pos.x, this.pos.y + bob - finalSize * 0.4, 12, 8, 0, PI);
+
+                // Arms
+                strokeWeight(3);
+                stroke(this.color);
+                line(this.pos.x - finalSize * 0.4, this.pos.y + bob, this.pos.x - finalSize * 0.6, this.pos.y + bob + 10);
+                line(this.pos.x + finalSize * 0.4, this.pos.y + bob, this.pos.x + finalSize * 0.6, this.pos.y + bob + 10);
+
+                pop();
+            }
+        }
+
+        class PlayerKid extends Kid {
+            constructor(x, y) {
+                super(x, y, '#FF69B4', 'Player');
+            }
+
+            update(time) {
+                super.update(time);
+
+                // Movement input
+                let vx = 0;
+                let vy = 0;
+
+                if (keyIsDown(87) || keyIsDown(UP_ARROW)) vy -= 1;    // W or Up
+                if (keyIsDown(83) || keyIsDown(DOWN_ARROW)) vy += 1;  // S or Down
+                if (keyIsDown(65) || keyIsDown(LEFT_ARROW)) vx -= 1;  // A or Left
+                if (keyIsDown(68) || keyIsDown(RIGHT_ARROW)) vx += 1; // D or Right
+
+                if (vx !== 0 || vy !== 0) {
+                    const vel = new Vector2D(vx, vy).normalize().mult(CONFIG.kidSpeed);
+                    this.pos = this.pos.add(vel);
+
+                    // Keep in bounds
+                    this.pos.x = constrain(this.pos.x, 30, CONFIG.width - 30);
+                    this.pos.y = constrain(this.pos.y, 30, CONFIG.height - 30);
+                }
+            }
+        }
+
+        class BotKid extends Kid {
+            constructor(x, y, color, name) {
+                super(x, y, color, name);
+                this.target = null;
+                this.wanderAngle = random(TWO_PI);
+                this.wanderChangeTime = 0;
+            }
+
+            update(time) {
+                super.update(time);
+
+                // Find nearest uncollected animal
+                let nearestAnimal = null;
+                let minDist = Infinity;
+
+                for (let animal of game.animals) {
+                    if (!animal.collected) {
+                        const d = this.pos.dist(animal.pos);
+                        if (d < minDist && d < 250) {
+                            minDist = d;
+                            nearestAnimal = animal;
+                        }
+                    }
+                }
+
+                let vx = 0;
+                let vy = 0;
+
+                if (nearestAnimal) {
+                    // Move towards nearest animal
+                    const dir = nearestAnimal.pos.sub(this.pos).normalize();
+                    vx = dir.x;
+                    vy = dir.y;
+                } else {
+                    // Wander randomly
+                    if (time - this.wanderChangeTime > 60) {
+                        this.wanderAngle += random(-0.5, 0.5);
+                        this.wanderChangeTime = time;
+                    }
+
+                    vx = cos(this.wanderAngle);
+                    vy = sin(this.wanderAngle);
+                }
+
+                const vel = new Vector2D(vx, vy).normalize().mult(CONFIG.botSpeed);
+                this.pos = this.pos.add(vel);
+
+                // Keep in bounds and bounce
+                if (this.pos.x < 30 || this.pos.x > CONFIG.width - 30) {
+                    this.pos.x = constrain(this.pos.x, 30, CONFIG.width - 30);
+                    this.wanderAngle = PI - this.wanderAngle;
+                }
+                if (this.pos.y < 30 || this.pos.y > CONFIG.height - 30) {
+                    this.pos.y = constrain(this.pos.y, 30, CONFIG.height - 30);
+                    this.wanderAngle = -this.wanderAngle;
+                }
+            }
+        }
+
+        class Game {
+            constructor() {
+                this.player = new PlayerKid(CONFIG.width / 2, CONFIG.height / 2);
+                this.bots = [
+                    new BotKid(100, 100, '#FF6B6B', 'Red Bot'),
+                    new BotKid(CONFIG.width - 100, 100, '#4ECDC4', 'Blue Bot'),
+                    new BotKid(CONFIG.width / 2, CONFIG.height - 100, '#95E1D3', 'Green Bot')
+                ];
+                this.animals = [];
+                this.time = 0;
+            }
+
+            update() {
+                this.time++;
+
+                // Spawn animals
+                if (this.animals.length < CONFIG.maxAnimals && random() < CONFIG.animalSpawnRate) {
+                    this.spawnAnimal();
+                }
+
+                // Update player
+                this.player.update(this.time);
+
+                // Update bots
+                for (let bot of this.bots) {
+                    bot.update(this.time);
+                }
+
+                // Update animals
+                for (let animal of this.animals) {
+                    animal.update(this.time);
+                }
+
+                // Check collisions
+                this.checkCollisions();
+
+                // Update UI
+                this.updateUI();
+            }
+
+            spawnAnimal() {
+                const x = random(50, CONFIG.width - 50);
+                const y = random(50, CONFIG.height - 50);
+                this.animals.push(new Animal(x, y));
+            }
+
+            checkCollisions() {
+                // Check player collisions
+                for (let animal of this.animals) {
+                    if (!animal.collected) {
+                        if (this.player.pos.dist(animal.pos) < CONFIG.collectionRadius) {
+                            this.player.collectAnimal(animal);
+                        }
+                    }
+                }
+
+                // Check bot collisions
+                for (let bot of this.bots) {
+                    for (let animal of this.animals) {
+                        if (!animal.collected) {
+                            if (bot.pos.dist(animal.pos) < CONFIG.collectionRadius) {
+                                bot.collectAnimal(animal);
+                            }
+                        }
                     }
                 }
             }
 
-            // Draw food
-            ctx.fillStyle = '#ef4444';
-            ctx.beginPath();
-            ctx.arc(
-                foodX * gridSize + gridSize / 2,
-                foodY * gridSize + gridSize / 2,
-                gridSize / 2 - 2,
-                0,
-                Math.PI * 2
-            );
-            ctx.fill();
+            updateUI() {
+                document.getElementById('playerScore').textContent = this.player.collectedAnimals.length;
+                document.getElementById('bot1Score').textContent = this.bots[0].collectedAnimals.length;
+                document.getElementById('bot2Score').textContent = this.bots[1].collectedAnimals.length;
+                document.getElementById('bot3Score').textContent = this.bots[2].collectedAnimals.length;
+            }
 
-            // Add shine to food
-            ctx.fillStyle = '#fca5a5';
-            ctx.beginPath();
-            ctx.arc(
-                foodX * gridSize + gridSize / 2 - 3,
-                foodY * gridSize + gridSize / 2 - 3,
-                3,
-                0,
-                Math.PI * 2
-            );
-            ctx.fill();
-        }
+            draw() {
+                // Draw all entities sorted by Y position (2.5D depth)
+                const entities = [
+                    ...this.animals,
+                    this.player,
+                    ...this.bots
+                ];
 
-        function placeFood() {
-            let validPosition = false;
+                // Sort by Y position for proper depth rendering
+                entities.sort((a, b) => {
+                    const aY = a.actualPos ? a.actualPos.y : a.pos.y;
+                    const bY = b.actualPos ? b.actualPos.y : b.pos.y;
+                    return aY - bY;
+                });
 
-            while (!validPosition) {
-                foodX = Math.floor(Math.random() * tileCount);
-                foodY = Math.floor(Math.random() * tileCount);
-
-                validPosition = true;
-                for (let segment of snake) {
-                    if (segment.x === foodX && segment.y === foodY) {
-                        validPosition = false;
-                        break;
-                    }
+                for (let entity of entities) {
+                    entity.draw(this.time);
                 }
             }
         }
 
-        function endGame() {
-            gameRunning = false;
-            finalScoreElement.textContent = score;
-            gameOverElement.style.display = 'block';
-        }
+        // p5.js functions
+        function setup() {
+            const canvas = createCanvas(CONFIG.width, CONFIG.height);
+            canvas.parent('canvasContainer');
+            game = new Game();
 
-        function restartGame() {
-            // Reset game state
-            snake = [{x: 10, y: 10}];
-            velocityX = 0;
-            velocityY = 0;
-            score = 0;
-            scoreElement.textContent = score;
-            gameSpeed = 100;
-            inputQueue = [];
-            gameRunning = true;
-
-            // Hide game over screen
-            gameOverElement.style.display = 'none';
-
-            // Place new food
-            placeFood();
-
-            // Start game loop
-            gameLoop();
-        }
-
-        function gameLoop() {
-            if (gameRunning) {
-                drawGame();
-                setTimeout(gameLoop, gameSpeed);
+            // Spawn initial animals
+            for (let i = 0; i < 8; i++) {
+                game.spawnAnimal();
             }
         }
 
-        // Start the game
-        placeFood();
-        gameLoop();
+        function draw() {
+            // Sky gradient background
+            for (let y = 0; y < height; y++) {
+                const inter = map(y, 0, height, 0, 1);
+                const c = lerpColor(color('#E8F5E9'), color('#C8E6C9'), inter);
+                stroke(c);
+                line(0, y, width, y);
+            }
+
+            // Grid for 2.5D effect
+            stroke(200, 220, 200, 100);
+            strokeWeight(1);
+            for (let y = 0; y < height; y += 40) {
+                line(0, y, width, y);
+            }
+            for (let x = 0; x < width; x += 40) {
+                line(x, 0, x, height);
+            }
+
+            // Update and draw game
+            game.update();
+            game.draw();
+        }
     </script>
 </body>
 </html>
